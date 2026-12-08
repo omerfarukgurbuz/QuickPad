@@ -1,0 +1,31 @@
+name: Build QuickPad
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable-tests:
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+  macos-arm64:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test persistence
+        run: swift test
+      - name: Build ad-hoc signed ARM64 app
+        run: ./scripts/build.sh
+      - name: Clipboard smoke test
+        run: ./dist/QuickPad.app/Contents/MacOS/QuickPad --self-test
+      - name: Archive application
+        run: ditto -c -k --sequesterRsrc --keepParent dist/QuickPad.app dist/QuickPad-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuickPad-arm64
+          path: dist/QuickPad-arm64.zip
+          if-no-files-found: error
