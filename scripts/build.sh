@@ -6,12 +6,19 @@ app="$PWD/dist/QuickPad.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Info.plist "$app/Contents/Info.plist"
-xcrun swiftc -sdk "$(xcrun --sdk macosx --show-sdk-path)" -swift-version 5 -O -target arm64-apple-macos13.0 \
-  Sources/QuickPadCore/*.swift Sources/QuickPadApp/*.swift \
-  -framework AppKit -framework SwiftUI -framework Carbon -framework ServiceManagement \
-  -o "$app/Contents/MacOS/QuickPad"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+sdk=$(xcrun --sdk macosx --show-sdk-path)
+for arch in arm64 x86_64; do
+  xcrun swiftc -sdk "$sdk" -swift-version 5 -O -target "$arch-apple-macos13.0" \
+    Sources/QuickPadCore/*.swift Sources/QuickPadApp/*.swift \
+    -framework AppKit -framework SwiftUI -framework Carbon -framework ServiceManagement \
+    -o "$tmp/QuickPad-$arch"
+done
+xcrun lipo -create "$tmp/QuickPad-arm64" "$tmp/QuickPad-x86_64" -output "$app/Contents/MacOS/QuickPad"
+xcrun lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/QuickPad"
+xcrun lipo -info "$app/Contents/MacOS/QuickPad"
 codesign --force --sign - "$app"
-codesign --verify --strict "$app"
-[[ $(lipo -archs "$app/Contents/MacOS/QuickPad") == arm64 ]]
+codesign --verify --strict --all-architectures "$app"
 plutil -lint "$app/Contents/Info.plist"
-echo "Built $app"
+echo "Built Universal 2 application: $app"
