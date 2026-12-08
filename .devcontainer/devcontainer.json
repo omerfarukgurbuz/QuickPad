@@ -1,6 +1,0 @@
-{
-  "name": "QuickPad — Swift",
-  "image": "swift:6.0",
-  "postCreateCommand": "swift --version",
-  "customizations": { "vscode": { "extensions": ["swiftlang.swift-vscode"] } }
-}
