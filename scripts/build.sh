@@ -16,7 +16,7 @@ for arch in arm64 x86_64; do
     -o "$tmp/QuickPad-$arch"
 done
 xcrun lipo -create "$tmp/QuickPad-arm64" "$tmp/QuickPad-x86_64" -output "$app/Contents/MacOS/QuickPad"
-xcrun lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/QuickPad"
+xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch arm64 x86_64
 xcrun lipo -info "$app/Contents/MacOS/QuickPad"
 codesign --force --sign - "$app"
 codesign --verify --strict --all-architectures "$app"
