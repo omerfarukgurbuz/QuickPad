@@ -22,6 +22,20 @@ Or run `./scripts/build.sh` to build `dist/QuickPad.app`. The script checks both
 
 The native macOS build runs automatically in GitHub Actions. Download the QuickPad-universal artifact after a successful workflow, extract both ZIP layers, then move QuickPad.app to Applications.
 
+## Signed distribution
+
+The regular CI build is ad-hoc signed for development. For public distribution, use the **Sign and notarize QuickPad** workflow on main. Configure these repository Actions secrets first:
+
+| Secret | Value |
+| --- | --- |
+| MACOS_CERTIFICATE | Base64-encoded password-protected Developer ID Application .p12 (certificate and private key) |
+| MACOS_CERTIFICATE_PASSWORD | Password used to export the .p12 |
+| APPLE_ID | Apple account associated with the developer team |
+| APPLE_TEAM_ID | Apple Developer Team ID |
+| APPLE_APP_PASSWORD | App-specific password for notarytool |
+
+Never commit signing credentials. The manual workflow signs with Hardened Runtime, submits to Apple's notary service, staples the accepted ticket, checks Gatekeeper, and uploads QuickPad-notarized-universal plus a SHA-256 checksum. It does not publish a GitHub Release automatically.
+
 ## Tests
 
 - `swift test`: five portable persistence tests.
