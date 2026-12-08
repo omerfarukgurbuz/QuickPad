@@ -127,15 +127,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 }
 
-if CommandLine.arguments.contains("--self-test") {
-    let pasteboard = NSPasteboard.withUniqueName()
-    let text = "QuickPad • İstanbul\nline 2"
-    let passed = ScratchpadModel.copy(text, to: pasteboard) && pasteboard.string(forType: .string) == text
-    pasteboard.releaseGlobally()
-    print(passed ? "Clipboard round-trip passed" : "Clipboard round-trip failed")
-    exit(passed ? 0 : 1)
+MainActor.assumeIsolated {
+    if CommandLine.arguments.contains("--self-test") {
+        let pasteboard = NSPasteboard.withUniqueName()
+        let text = "QuickPad • İstanbul\nline 2"
+        let passed = ScratchpadModel.copy(text, to: pasteboard) && pasteboard.string(forType: .string) == text
+        pasteboard.releaseGlobally()
+        print(passed ? "Clipboard round-trip passed" : "Clipboard round-trip failed")
+        exit(passed ? 0 : 1)
+    }
+    let application = NSApplication.shared
+    let delegate = AppDelegate()
+    application.delegate = delegate
+    application.run()
 }
-let application = NSApplication.shared
-let delegate = AppDelegate()
-application.delegate = delegate
-application.run()
