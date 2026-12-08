@@ -46,6 +46,6 @@ jobs:
         run: |
           test "$(uname -m)" = x86_64
           ditto -x -k dist/QuickPad-universal.zip dist
-          xcrun lipo -verify_arch arm64 x86_64 dist/QuickPad.app/Contents/MacOS/QuickPad
+          xcrun lipo dist/QuickPad.app/Contents/MacOS/QuickPad -verify_arch arm64 x86_64
           codesign --verify --strict --all-architectures dist/QuickPad.app
           arch -x86_64 ./dist/QuickPad.app/Contents/MacOS/QuickPad --self-test
