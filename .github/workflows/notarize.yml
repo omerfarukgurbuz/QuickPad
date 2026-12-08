@@ -1,0 +1,82 @@
+name: Sign and notarize QuickPad
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quickpad-notarization
+  cancel-in-progress: false
+jobs:
+  notarize:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test and build Universal 2
+        run: |
+          swift test
+          ./scripts/build.sh
+          arch -arm64 ./dist/QuickPad.app/Contents/MacOS/QuickPad --self-test
+      - name: Sign, notarize and verify
+        shell: bash
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in MACOS_CERTIFICATE MACOS_CERTIFICATE_PASSWORD APPLE_ID APPLE_TEAM_ID APPLE_APP_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub secret: $name"
+              exit 1
+            fi
+          done
+          umask 077
+          temp=$(mktemp -d)
+          keychain="$temp/signing.keychain-db"
+          trap 'security delete-keychain "$keychain" >/dev/null 2>&1 || true; rm -rf "$temp"' EXIT
+          password=$(openssl rand -hex 32)
+          printf '%s' "$MACOS_CERTIFICATE" | base64 -D > "$temp/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$temp/certificate.p12" -k "$keychain" -f pkcs12 -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk -v team="($APPLE_TEAM_ID)" '/Developer ID Application:/ && index($0,team) {print $2}')
+          if [[ ! "$identity" =~ ^[[:xdigit:]]{40}$ ]]; then
+            echo "::error::Expected exactly one valid Developer ID Application identity for the configured team."
+            exit 1
+          fi
+          app="dist/QuickPad.app"
+          codesign --force --options runtime --timestamp --keychain "$keychain" --sign "$identity" "$app"
+          codesign --verify --strict --all-architectures "$app"
+          xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch arm64 x86_64
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$temp/submission.zip"
+          xcrun notarytool submit "$temp/submission.zip" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait --timeout 25m --output-format json > "$temp/notary.json" || true
+          status=$(jq -r '.status // empty' "$temp/notary.json")
+          if [[ "$status" != Accepted ]]; then
+            id=$(jq -r '.id // empty' "$temp/notary.json")
+            if [[ -n "$id" ]]; then
+              xcrun notarytool log "$id" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" || true
+            fi
+            echo "::error::Apple notarization did not return Accepted."
+            exit 1
+          fi
+          xcrun stapler staple "$app"
+          xcrun stapler validate "$app"
+          codesign --verify --strict --all-architectures "$app"
+          spctl --assess --type execute --verbose=2 "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" dist/QuickPad-notarized-universal.zip
+          shasum -a 256 dist/QuickPad-notarized-universal.zip > dist/QuickPad-notarized-universal.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuickPad-notarized-universal
+          path: |
+            dist/QuickPad-notarized-universal.zip
+            dist/QuickPad-notarized-universal.zip.sha256
+          if-no-files-found: error
