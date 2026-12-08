@@ -18,9 +18,9 @@ On an Apple Silicon Mac with Xcode Command Line Tools:
 
 Or run `./scripts/build.sh` to build `dist/QuickPad.app`. The script checks ARM64 architecture and the ad-hoc code signature. The app is not Developer ID signed or notarized; macOS may require local approval for first launch.
 
-## GitHub Codespaces and CI
+## GitHub Actions
 
-Open **Code → Codespaces → Create codespace on main**. Run `swift test` in the Swift devcontainer. Codespaces runs Linux; the native macOS build runs in GitHub Actions. Download the QuickPad-arm64 artifact after a successful workflow, extract both ZIP layers, then move QuickPad.app to Applications.
+The native macOS build runs automatically in GitHub Actions. Download the QuickPad-arm64 artifact after a successful workflow, extract both ZIP layers, then move QuickPad.app to Applications.
 
 ## Tests
 
