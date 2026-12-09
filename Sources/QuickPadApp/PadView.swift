@@ -5,7 +5,7 @@ import AppKit
 struct PadView: View {
     @ObservedObject var model: ScratchpadModel
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(model.settings ? "Settings" : "QuickPad")
                     .font(.headline)
@@ -53,8 +53,14 @@ struct PadView: View {
                 if model.settings { settingsView }
             }
         }
-        .padding(14)
+        .padding(12)
         .frame(minWidth: 360, minHeight: 250)
+        .padding(.top, 10)
+        .background {
+            let shape = PadBubble(pointerX: model.pointerX)
+            shape.fill(Color(nsColor: .windowBackgroundColor))
+            shape.stroke(Color(nsColor: .separatorColor).opacity(0.6), lineWidth: 0.5)
+        }
     }
     private var settingsView: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -87,5 +93,32 @@ struct PadView: View {
             Spacer()
         }
         .padding(4)
+    }
+}
+
+private struct PadBubble: Shape {
+    let pointerX: CGFloat
+    func path(in rect: CGRect) -> Path {
+        let r: CGFloat = 12
+        let top: CGFloat = 10
+        let half: CGFloat = 9
+        let x = min(max(pointerX, r + half + 1), rect.width - r - half - 1)
+        let w = rect.width
+        let h = rect.height
+        var p = Path()
+        p.move(to: CGPoint(x: r, y: top))
+        p.addLine(to: CGPoint(x: x - half, y: top))
+        p.addLine(to: CGPoint(x: x, y: 0.5))
+        p.addLine(to: CGPoint(x: x + half, y: top))
+        p.addLine(to: CGPoint(x: w - r, y: top))
+        p.addQuadCurve(to: CGPoint(x: w, y: top + r), control: CGPoint(x: w, y: top))
+        p.addLine(to: CGPoint(x: w, y: h - r))
+        p.addQuadCurve(to: CGPoint(x: w - r, y: h), control: CGPoint(x: w, y: h))
+        p.addLine(to: CGPoint(x: r, y: h))
+        p.addQuadCurve(to: CGPoint(x: 0, y: h - r), control: CGPoint(x: 0, y: h))
+        p.addLine(to: CGPoint(x: 0, y: top + r))
+        p.addQuadCurve(to: CGPoint(x: r, y: top), control: CGPoint(x: 0, y: top))
+        p.closeSubpath()
+        return p
     }
 }
