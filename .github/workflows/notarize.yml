@@ -8,7 +8,12 @@ on:
         type: string
   push:
     branches: [main]
-    paths: ['.github/workflows/notarize.yml']
+    paths:
+      - '.github/workflows/notarize.yml'
+      - 'Sources/**'
+      - 'scripts/build.sh'
+      - 'scripts/GenerateIcon.swift'
+      - 'Info.plist'
 permissions:
   contents: read
   actions: read
