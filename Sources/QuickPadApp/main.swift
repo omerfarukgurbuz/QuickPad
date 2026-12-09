@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
             button.image = QuickPadIcon.menuBar()
-            button.toolTip = "FlashPad"
+            button.toolTip = "QuickPad"
             button.target = self
             button.action = #selector(togglePad)
         }
@@ -29,7 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                              styleMask: [.borderless, .resizable],
                              backing: .buffered, defer: false)
         self.panel = panel
-        panel.title = "FlashPad"
+        panel.title = "QuickPad"
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -121,8 +121,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func configureMenu() {
         let main = NSMenu()
         let app = NSMenuItem(); main.addItem(app)
-        app.submenu = NSMenu(title: "FlashPad")
-        app.submenu?.addItem(withTitle: "Quit FlashPad", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        app.submenu = NSMenu(title: "QuickPad")
+        app.submenu?.addItem(withTitle: "Quit QuickPad", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let edit = NSMenuItem(); main.addItem(edit)
         let menu = NSMenu(title: "Edit"); edit.submenu = menu
         menu.addItem(withTitle: "Undo", action: Selector("undo:"), keyEquivalent: "z")

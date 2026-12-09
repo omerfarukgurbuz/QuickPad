@@ -1,8 +1,8 @@
-# FlashPad
+# QuickPad
 
-FlashPad is a lightweight, native macOS menu bar scratchpad built with Swift and SwiftUI. Designed for macOS 13 (Ventura) or later on Apple Silicon and Intel (64-bit). One Universal 2 app runs natively on both architectures; Rosetta is not required.
+A lightweight, native macOS menu bar scratchpad built with Swift and SwiftUI. Designed for macOS 13 (Ventura) or later on Apple Silicon and Intel (64-bit). One Universal 2 app runs natively on both architectures; Rosetta is not required.
 
-FlashPad is a temporary plain-text scratchpad: write, copy, clear and return to work. No accounts, cloud sync, dependencies or backend services.
+QuickPad is a temporary plain-text scratchpad: write, copy, clear and return to work. No accounts, cloud sync, dependencies or backend services.
 
 ## Usage
 
@@ -51,3 +51,5 @@ MIT. See [LICENSE](LICENSE).
 `APP_STORE_BUILD=1 ./scripts/build.sh` produces an ad-hoc signed Universal 2 sandbox development build. It disables first-launch login registration, bundles the privacy manifest, and uses `AppStore.entitlements`. The manually triggered **Check App Store sandbox build** workflow runs this build. Its artifact is for development only and cannot be uploaded to App Store Connect.
 
 An App Store release still requires a verified App ID, an Apple Distribution identity and provisioning profile, an appropriately signed installer or Xcode archive, and validation in App Store Connect. The Developer ID notarization workflow is separate and must not be used as the App Store package. See [Privacy Policy](PRIVACY.md).
+
+To create an App Store installer after the distribution identities are installed, run `BUILD_NUMBER=1 APP_STORE_APP_IDENTITY="Apple Distribution: …" APP_STORE_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: …" ./scripts/build-app-store.sh`. Supply `APP_STORE_PROFILE` only when a provisioning profile is required. Use a new build number for each uploaded build. Validate the installer with an Apple upload tool before submitting it. The script does not upload or notarize it.
