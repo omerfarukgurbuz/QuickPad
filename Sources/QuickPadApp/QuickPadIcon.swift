@@ -39,14 +39,13 @@ enum QuickPadIcon {
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         NSGraphicsContext.current = context
-        let canvas = NSRect(x: 0, y: 0, width: size, height: size)
+        let canvas = NSRect(x: 0, y: 0, width: CGFloat(size), height: CGFloat(size))
         NSColor.clear.setFill()
-        canvas.fill(using: .copy)
+        NSRectFillUsingOperation(canvas, .copy)
         let tile = canvas.insetBy(dx: 100, dy: 100)
         NSColor(srgbRed: 0.23, green: 0.27, blue: 0.48, alpha: 1).setFill()
         NSBezierPath(roundedRect: tile, xRadius: 185, yRadius: 185).fill()
         drawLines(in: tile, color: .white, thickness: 56)
-        context.flushGraphics()
         return bitmap.representation(using: .png, properties: [:])
     }
 }
