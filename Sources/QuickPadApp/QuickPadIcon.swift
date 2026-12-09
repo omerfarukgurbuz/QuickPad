@@ -47,8 +47,8 @@ enum QuickPadIcon {
             context.setStrokeColor(color(0x000000))
             context.setFillColor(color(0x000000))
             context.setLineWidth(1.8)
-            context.setLineCap(.round)
-            context.setLineJoin(.round)
+            context.setLineCap(CGLineCap.round)
+            context.setLineJoin(CGLineJoin.round)
             let outline = CGMutablePath()
             outline.move(to: point(15, 20))
             line(outline, 5, 20)
@@ -86,7 +86,7 @@ enum QuickPadIcon {
         let size = 1024
         guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size,
                                             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
-                                            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+                                            isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
               let graphics = NSGraphicsContext(bitmapImageRep: bitmap) else { return nil }
         let context = graphics.cgContext
         context.clear(CGRect(x: 0, y: 0, width: 1024, height: 1024))
@@ -135,7 +135,7 @@ enum QuickPadIcon {
 
         context.setStrokeColor(color(0x9677E8))
         context.setLineWidth(28)
-        context.setLineCap(.round)
+        context.setLineCap(CGLineCap.round)
         for (x1, y, x2) in [(345.0, 391.0, 662.0), (333.0, 474.0, 594.0), (320.0, 557.0, 500.0)] {
             context.move(to: point(CGFloat(x1), CGFloat(y)))
             context.addLine(to: point(CGFloat(x2), CGFloat(y)))
@@ -162,9 +162,9 @@ enum QuickPadIcon {
         context.addPath(bolt)
         context.setStrokeColor(color(0x100D20))
         context.setLineWidth(16)
-        context.setLineJoin(.round)
+        context.setLineJoin(CGLineJoin.round)
         context.strokePath()
         context.restoreGState()
-        return bitmap.representation(using: .png, properties: [:])
+        return bitmap.representation(using: NSBitmapImageRep.FileType.png, properties: [:])
     }
 }
