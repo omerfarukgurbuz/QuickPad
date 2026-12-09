@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>com.quickpad.mac</string>
-<key>CFBundleName</key><string>QuickPad</string>
-<key>CFBundleDisplayName</key><string>QuickPad</string>
+<key>CFBundleName</key><string>FlashPad</string>
+<key>CFBundleDisplayName</key><string>FlashPad</string>
 <key>CFBundleExecutable</key><string>QuickPad</string>
 <key>CFBundleIconFile</key><string>QuickPad</string>
 <key>CFBundlePackageType</key><string>APPL</string>

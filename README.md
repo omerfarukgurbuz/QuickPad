@@ -1,8 +1,8 @@
-# QuickPad
+# FlashPad
 
-A lightweight, native macOS menu bar scratchpad built with Swift and SwiftUI. Designed for macOS 13 (Ventura) or later on Apple Silicon and Intel (64-bit). One Universal 2 app runs natively on both architectures; Rosetta is not required.
+FlashPad is a lightweight, native macOS menu bar scratchpad built with Swift and SwiftUI. Designed for macOS 13 (Ventura) or later on Apple Silicon and Intel (64-bit). One Universal 2 app runs natively on both architectures; Rosetta is not required.
 
-QuickPad is a temporary plain-text scratchpad: write, copy, clear and return to work. No accounts, cloud sync, dependencies or backend services.
+FlashPad is a temporary plain-text scratchpad: write, copy, clear and return to work. No accounts, cloud sync, dependencies or backend services.
 
 ## Usage
 

@@ -78,7 +78,7 @@ enum QuickPadIcon {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "QuickPad"
+        image.accessibilityDescription = "FlashPad"
         return image
     }
 

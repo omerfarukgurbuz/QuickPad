@@ -7,7 +7,7 @@ struct PadView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(model.settings ? "Settings" : "QuickPad")
+                Text(model.settings ? "Settings" : "FlashPad")
                     .font(.headline)
                 Spacer()
                 Button {
@@ -87,9 +87,9 @@ struct PadView: View {
             Divider()
             Link("Privacy Policy", destination: URL(string: "https://github.com/omerfarukgurbuz/QuickPad/blob/main/PRIVACY.md")!)
             HStack {
-                Text("QuickPad 1.0.0").font(.caption).foregroundStyle(.secondary)
+                Text("FlashPad 1.0.0").font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("Quit QuickPad") { NSApp.terminate(nil) }
+                Button("Quit FlashPad") { NSApp.terminate(nil) }
             }
             Spacer()
         }
