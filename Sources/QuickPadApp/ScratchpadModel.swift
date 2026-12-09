@@ -7,6 +7,7 @@ final class ScratchpadModel: ObservableObject {
     @Published var text: String = ""
     @Published var status = "Saved locally"
     @Published var copied = false
+    @Published var pointerX: CGFloat = 350
     @Published var settings = false
     @Published var shortcut = Shortcut.load()
     @Published var shortcutMessage = ""
