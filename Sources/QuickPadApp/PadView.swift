@@ -85,6 +85,7 @@ struct PadView: View {
                 Text(model.loginMessage).font(.caption).foregroundStyle(.secondary)
             }
             Divider()
+            Link("Privacy Policy", destination: URL(string: "https://github.com/omerfarukgurbuz/QuickPad/blob/main/PRIVACY.md")!)
             HStack {
                 Text("QuickPad 1.0.0").font(.caption).foregroundStyle(.secondary)
                 Spacer()

@@ -90,9 +90,13 @@ final class ScratchpadModel: ObservableObject {
         }
     }
     func initializeLogin() {
+        #if APP_STORE
+        refreshLogin()
+        #else
         if UserDefaults.standard.object(forKey: "login.requested") == nil,
            Bundle.main.bundleURL.path.hasPrefix("/Applications/") || Bundle.main.bundleURL.path.hasPrefix(NSHomeDirectory() + "/Applications/") {
             setLogin(true)
         } else { refreshLogin() }
+        #endif
     }
 }

@@ -45,3 +45,9 @@ Never commit signing credentials. The manual workflow signs with Hardened Runtim
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Mac App Store preparation
+
+`APP_STORE_BUILD=1 ./scripts/build.sh` produces an ad-hoc signed Universal 2 sandbox development build. It disables first-launch login registration, bundles the privacy manifest, and uses `AppStore.entitlements`. The manually triggered **Check App Store sandbox build** workflow runs this build. Its artifact is for development only and cannot be uploaded to App Store Connect.
+
+An App Store release still requires a verified App ID, an Apple Distribution identity and provisioning profile, an appropriately signed installer or Xcode archive, and validation in App Store Connect. The Developer ID notarization workflow is separate and must not be used as the App Store package. See [Privacy Policy](PRIVACY.md).

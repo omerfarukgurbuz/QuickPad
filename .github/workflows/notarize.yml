@@ -83,7 +83,8 @@ jobs:
           app="dist/QuickPad.app"
           codesign --force --options runtime --timestamp --keychain "$keychain" --sign "$identity" "$app"
           codesign --verify --strict --all-architectures "$app"
-          xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch arm64 x86_64
+          xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch arm64
+          xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch x86_64
           mkdir -p dist/pending
           ditto -c -k --sequesterRsrc --keepParent "$app" dist/pending/QuickPad-signed-universal.zip
           (cd dist/pending && shasum -a 256 QuickPad-signed-universal.zip > SHA256SUMS)
@@ -168,7 +169,8 @@ jobs:
           ditto -x -k dist/pending/QuickPad-signed-universal.zip dist
           app="dist/QuickPad.app"
           codesign --verify --strict --all-architectures "$app"
-          xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch arm64 x86_64
+          xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch arm64
+          xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch x86_64
           xcrun stapler staple "$app"
           xcrun stapler validate "$app"
           codesign --verify --strict --all-architectures "$app"

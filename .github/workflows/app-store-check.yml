@@ -1,0 +1,21 @@
+name: Check App Store sandbox build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sandbox-build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - name: Build sandboxed Universal 2 development app
+        run: APP_STORE_BUILD=1 ./scripts/build.sh
+      - name: Inspect sandbox entitlement
+        run: codesign -d --entitlements :- dist/QuickPad.app
+      - name: Archive development app
+        run: ditto -c -k --sequesterRsrc --keepParent dist/QuickPad.app dist/QuickPad-sandbox-development.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuickPad-sandbox-development
+          path: dist/QuickPad-sandbox-development.zip
