@@ -40,10 +40,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         panel.contentMinSize = NSSize(width: 360, height: 260)
         panel.delegate = self
-        panel.contentViewController = NSHostingController(rootView: PadView(model: model))
+        let hosting = NSHostingController(rootView: PadView(model: model))
+        hosting.sizingOptions = []
+        panel.contentViewController = hosting
         let width = UserDefaults.standard.double(forKey: "panel.v2.width")
         let height = UserDefaults.standard.double(forKey: "panel.v2.height")
-        if width >= 360, height >= 260 { panel.setContentSize(NSSize(width: width, height: height)) }
+        let size = width >= 360 && height >= 260 ? NSSize(width: width, height: height) : NSSize(width: 705, height: 690)
+        panel.setContentSize(size)
 
         model.hotKey = HotKey { [weak self] in self?.togglePad() }
         if model.hotKey?.register(model.shortcut) != true { model.shortcutMessage = "Shortcut unavailable. Choose another." }
