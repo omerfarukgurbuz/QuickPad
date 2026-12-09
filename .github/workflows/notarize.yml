@@ -1,8 +1,17 @@
 name: Sign and notarize QuickPad
 on:
   workflow_dispatch:
+    inputs:
+      resume_run_id:
+        description: 'Previous workflow run ID with QuickPad-notarization-pending artifact (blank for a new submission)'
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths: ['.github/workflows/notarize.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: quickpad-notarization
   cancel-in-progress: false
@@ -10,27 +19,27 @@ jobs:
   notarize:
     if: github.ref == 'refs/heads/main'
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Test and build Universal 2
+        if: inputs.resume_run_id == '' || github.event_name == 'push'
         run: |
           swift test
           ./scripts/build.sh
           arch -arm64 ./dist/QuickPad.app/Contents/MacOS/QuickPad --self-test
-      - name: Sign, notarize and verify
+      - name: Sign and archive Universal 2
+        if: inputs.resume_run_id == '' || github.event_name == 'push'
         shell: bash
         env:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
           set -euo pipefail
-          for name in MACOS_CERTIFICATE MACOS_CERTIFICATE_PASSWORD APPLE_ID APPLE_TEAM_ID APPLE_APP_PASSWORD; do
+          for name in MACOS_CERTIFICATE MACOS_CERTIFICATE_PASSWORD APPLE_TEAM_ID; do
             if [[ -z "${!name}" ]]; then
               echo "::error::Missing GitHub secret: $name"
               exit 1
@@ -70,24 +79,100 @@ jobs:
           codesign --force --options runtime --timestamp --keychain "$keychain" --sign "$identity" "$app"
           codesign --verify --strict --all-architectures "$app"
           xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch arm64 x86_64
-          ditto -c -k --sequesterRsrc --keepParent "$app" "$temp/submission.zip"
-          xcrun notarytool submit "$temp/submission.zip" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait --timeout 25m --output-format json > "$temp/notary.json" || true
-          status=$(jq -r '.status // empty' "$temp/notary.json")
-          if [[ "$status" != Accepted ]]; then
-            id=$(jq -r '.id // empty' "$temp/notary.json")
-            if [[ -n "$id" ]]; then
-              xcrun notarytool log "$id" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" || true
+          mkdir -p dist/pending
+          ditto -c -k --sequesterRsrc --keepParent "$app" dist/pending/QuickPad-signed-universal.zip
+          (cd dist/pending && shasum -a 256 QuickPad-signed-universal.zip > SHA256SUMS)
+      - name: Check previous Apple submission
+        if: github.event_name == 'push'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          xcrun notarytool info f389bdf7-e658-446a-bbda-e96ba2984894 --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --output-format json || echo "::warning::Previous submission status could not be queried."
+      - name: Submit signed application to Apple
+        if: inputs.resume_run_id == '' || github.event_name == 'push'
+        shell: bash
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in APPLE_ID APPLE_TEAM_ID APPLE_APP_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub secret: $name"
+              exit 1
             fi
-            echo "::error::Apple notarization did not return Accepted."
+          done
+          xcrun notarytool submit dist/pending/QuickPad-signed-universal.zip --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --output-format json > dist/pending/submission.json
+          jq -e '.id | strings | test("^[0-9a-fA-F-]{36}$")' dist/pending/submission.json >/dev/null
+          echo "Apple submission ID: $(jq -r '.id' dist/pending/submission.json)"
+      - name: Preserve signed package and submission ID
+        if: inputs.resume_run_id == '' || github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuickPad-notarization-pending
+          path: dist/pending/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Restore previously submitted package
+        if: github.event_name == 'workflow_dispatch' && inputs.resume_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: QuickPad-notarization-pending
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ github.token }}
+          path: dist/pending
+      - name: Wait for Apple and finalize accepted package
+        id: finalize
+        shell: bash
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          (cd dist/pending && shasum -a 256 -c SHA256SUMS)
+          id=$(jq -er '.id | strings | select(test("^[0-9a-fA-F-]{36}$"))' dist/pending/submission.json)
+          auth=(--apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD")
+          echo "Checking Apple submission $id"
+          xcrun notarytool info "$id" "${auth[@]}" --output-format json > dist/notary-status.json
+          status=$(jq -er '.status' dist/notary-status.json)
+          if [[ "$status" == "In Progress" ]]; then
+            echo "Apple is processing the submission; waiting up to 90 minutes."
+            xcrun notarytool wait "$id" "${auth[@]}" --timeout 90m --output-format json > dist/notary-wait.json || true
+            xcrun notarytool info "$id" "${auth[@]}" --output-format json > dist/notary-status.json
+            status=$(jq -er '.status' dist/notary-status.json)
+          fi
+          echo "Apple status: $status"
+          echo "### Apple notarization: $status" >> "$GITHUB_STEP_SUMMARY"
+          echo "Submission ID: $id" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$status" == "In Progress" ]]; then
+            echo "::warning::Apple is still processing. Resume this submission using the original run ID; do not rebuild."
+            echo "Resume via Run workflow using the original run ID that contains the pending artifact." >> "$GITHUB_STEP_SUMMARY"
+            echo "accepted=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$status" != "Accepted" ]]; then
+            xcrun notarytool log "$id" "${auth[@]}" || true
+            echo "::error::Apple notarization status: $status"
             exit 1
           fi
+          rm -rf dist/QuickPad.app
+          ditto -x -k dist/pending/QuickPad-signed-universal.zip dist
+          app="dist/QuickPad.app"
+          codesign --verify --strict --all-architectures "$app"
+          xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch arm64 x86_64
           xcrun stapler staple "$app"
           xcrun stapler validate "$app"
           codesign --verify --strict --all-architectures "$app"
           spctl --assess --type execute --verbose=2 "$app"
           ditto -c -k --sequesterRsrc --keepParent "$app" dist/QuickPad-notarized-universal.zip
-          shasum -a 256 dist/QuickPad-notarized-universal.zip > dist/QuickPad-notarized-universal.zip.sha256
+          (cd dist && shasum -a 256 QuickPad-notarized-universal.zip > QuickPad-notarized-universal.zip.sha256)
+          echo "accepted=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        if: steps.finalize.outputs.accepted == 'true'
         with:
           name: QuickPad-notarized-universal
           path: |
