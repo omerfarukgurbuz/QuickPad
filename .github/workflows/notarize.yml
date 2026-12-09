@@ -42,16 +42,30 @@ jobs:
           trap 'security delete-keychain "$keychain" >/dev/null 2>&1 || true; rm -rf "$temp"' EXIT
           password=$(openssl rand -hex 32)
           printf '%s' "$MACOS_CERTIFICATE" | base64 -D > "$temp/certificate.p12"
+          echo "Creating and unlocking temporary signing keychain"
           security create-keychain -p "$password" "$keychain"
           security set-keychain-settings -lut 3600 "$keychain"
           security unlock-keychain -p "$password" "$keychain"
-          security import "$temp/certificate.p12" -k "$keychain" -f pkcs12 -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
-          identity=$(security find-identity -v -p codesigning "$keychain" | awk -v team="($APPLE_TEAM_ID)" '/Developer ID Application:/ && index($0,team) {print $2}')
-          if [[ ! "$identity" =~ ^[[:xdigit:]]{40}$ ]]; then
-            echo "::error::Expected exactly one valid Developer ID Application identity for the configured team."
+          # Hosted runner: make the temporary keychain discoverable to Security.framework.
+          security list-keychains -d user -s "$keychain"
+          echo "Importing PKCS#12 signing identity"
+          if ! security import "$temp/certificate.p12" -k "$keychain" -f pkcs12 -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security; then
+            echo "::error::PKCS#12 import failed. Verify certificate Base64 and export password."
             exit 1
           fi
+          echo "Checking Developer ID Application certificate and private key"
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk -v team="($APPLE_TEAM_ID)" '/Developer ID Application:/ && index($0,team) {print $2}')
+          if [[ ! "$identity" =~ ^[[:xdigit:]]{40}$ ]]; then
+            echo "::error::No unique valid Developer ID Application signing identity for this team. Verify that the exported .p12 includes the matching private key and a trusted certificate chain."
+            security find-identity -p codesigning "$keychain" | tail -n 1
+            exit 1
+          fi
+          echo "Configuring private key access for code signing"
+          if ! security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null; then
+            echo "::error::Unable to set signing key access permissions."
+            exit 1
+          fi
+          echo "Signing with verified Developer ID identity"
           app="dist/QuickPad.app"
           codesign --force --options runtime --timestamp --keychain "$keychain" --sign "$identity" "$app"
           codesign --verify --strict --all-architectures "$app"
