@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">QuickPad app icon</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#17142B"/><stop offset="1" stop-color="#090817"/></linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#E5DFFF"/></linearGradient>
+    <linearGradient id="purple" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#AE7BFF"/><stop offset="1" stop-color="#6532E5"/></linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0.3" y2="1"><stop stop-color="#D66CFF"/><stop offset="1" stop-color="#7837F4"/></linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="204" fill="url(#bg)"/>
+  <g transform="translate(12 -8)">
+    <path d="M300 282H664Q732 282 719 352L656 699Q645 767 576 767H265Q194 767 205 695L258 348Q267 282 300 282Z" fill="url(#purple)"/>
+    <path d="M343 244H697Q767 244 754 315L692 662Q681 730 612 730H303Q232 730 243 658L296 310Q306 244 343 244Z" fill="url(#paper)"/>
+    <g fill="none" stroke="url(#purple)" stroke-width="45" stroke-linecap="round">
+      <path d="M389 215L381 278"/><path d="M494 215L486 278"/><path d="M599 215L591 278"/>
+    </g>
+    <g fill="none" stroke="#9677E8" stroke-width="28" stroke-linecap="round">
+      <path d="M345 391H662"/><path d="M333 474H594"/><path d="M320 557H500"/>
+    </g>
+    <path d="M728 439Q742 425 752 432Q762 438 757 453L726 554H814Q832 554 836 566Q840 576 830 588L660 794Q648 809 635 802Q624 796 629 780L670 664H585Q567 664 563 652Q560 641 571 629Z" fill="url(#bolt)" stroke="#100D20" stroke-width="16" stroke-linejoin="round"/>
+  </g>
+</svg>

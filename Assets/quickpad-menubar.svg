@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-labelledby="title">
+  <title id="title">QuickPad menu bar template icon</title>
+  <g fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 20H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M7 1.8v3M15 1.8v3M6.5 8.5h8M6.5 12h5"/>
+  </g>
+  <path d="M18.5 9.2 12 16h4.2l-1.1 6.2 7-8h-4.4l.8-5z" fill="#000"/>
+</svg>
