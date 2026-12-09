@@ -18,6 +18,16 @@ done
 xcrun lipo -create "$tmp/QuickPad-arm64" "$tmp/QuickPad-x86_64" -output "$app/Contents/MacOS/QuickPad"
 xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch arm64 x86_64
 xcrun lipo -info "$app/Contents/MacOS/QuickPad"
+# Generate the Finder/application icon from the same vector mark used in the menu bar.
+xcrun swiftc -swift-version 5 Sources/QuickPadApp/QuickPadIcon.swift scripts/GenerateIcon.swift -framework AppKit -o "$tmp/generate-icon"
+"$tmp/generate-icon" "$tmp/icon.png"
+mkdir -p "$tmp/QuickPad.iconset"
+for size in 16 32 128 256 512; do
+  sips -z "$size" "$size" "$tmp/icon.png" --out "$tmp/QuickPad.iconset/icon_${size}x${size}.png" >/dev/null
+  double=$((size * 2))
+  sips -z "$double" "$double" "$tmp/icon.png" --out "$tmp/QuickPad.iconset/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$tmp/QuickPad.iconset" -o "$app/Contents/Resources/QuickPad.icns"
 codesign --force --sign - "$app"
 codesign --verify --strict --all-architectures "$app"
 plutil -lint "$app/Contents/Info.plist"
