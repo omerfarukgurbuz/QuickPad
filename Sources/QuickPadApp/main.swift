@@ -4,7 +4,7 @@ import SwiftUI
 final class PadPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
-    override func cancelOperation(_ sender: Any?) { orderOut(nil) }
+    override func cancelOperation(_ sender: Any?) { performClose(sender) }
 }
 
 @MainActor
@@ -20,34 +20,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         configureMenu()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
-            let image = NSImage(systemSymbolName: "note.text", accessibilityDescription: "QuickPad")
-            image?.isTemplate = true
-            button.image = image
+            button.image = QuickPadIcon.menuBar()
             button.toolTip = "QuickPad"
             button.target = self
             button.action = #selector(togglePad)
         }
-        let panel = PadPanel(contentRect: NSRect(x: 0, y: 0, width: 470, height: 340),
-                             styleMask: [.titled, .closable, .resizable, .fullSizeContentView, .utilityWindow],
+        let panel = PadPanel(contentRect: NSRect(x: 0, y: 0, width: 705, height: 690),
+                             styleMask: [.borderless, .resizable],
                              backing: .buffered, defer: false)
         self.panel = panel
         panel.title = "QuickPad"
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
-        panel.isMovableByWindowBackground = true
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.isMovableByWindowBackground = false
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         panel.level = .floating
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        panel.minSize = NSSize(width: 360, height: 270)
+        panel.contentMinSize = NSSize(width: 360, height: 260)
         panel.delegate = self
-        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
-        panel.standardWindowButton(.zoomButton)?.isHidden = true
-        panel.standardWindowButton(.closeButton)?.isHidden = true
         panel.contentViewController = NSHostingController(rootView: PadView(model: model))
-        let width = UserDefaults.standard.double(forKey: "panel.width")
-        let height = UserDefaults.standard.double(forKey: "panel.height")
-        if width >= 360, height >= 270 { panel.setContentSize(NSSize(width: width, height: height)) }
+        let width = UserDefaults.standard.double(forKey: "panel.v2.width")
+        let height = UserDefaults.standard.double(forKey: "panel.v2.height")
+        if width >= 360, height >= 260 { panel.setContentSize(NSSize(width: width, height: height)) }
 
         model.hotKey = HotKey { [weak self] in self?.togglePad() }
         if model.hotKey?.register(model.shortcut) != true { model.shortcutMessage = "Shortcut unavailable. Choose another." }
@@ -77,6 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         positionPanel()
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
+        statusItem.button?.highlight(true)
         DispatchQueue.main.async { [weak self] in
             guard let self, self.panel.isVisible else { return }
             self.panel.makeFirstResponder(self.model.editor)
@@ -85,6 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func hidePad() {
         model.recording = false
         panel.orderOut(nil)
+        statusItem.button?.highlight(false)
     }
     private func positionPanel() {
         guard let button = statusItem.button, let window = button.window,
@@ -95,13 +93,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         frame.size.width = min(frame.width, available.width)
         frame.size.height = min(frame.height, available.height)
         frame.origin.x = max(available.minX, min(anchor.midX - frame.width / 2, available.maxX - frame.width))
-        frame.origin.y = max(available.minY, min(anchor.minY - frame.height - 4, available.maxY - frame.height))
+        frame.origin.y = max(available.minY, min(anchor.minY - frame.height, available.maxY - frame.height))
         panel.setFrame(frame, display: false)
+        updatePointer()
+    }
+    private func updatePointer() {
+        guard let button = statusItem.button, let window = button.window else { return }
+        let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
+        model.pointerX = anchor.midX - panel.frame.minX
+    }
+    func windowDidResize(_ notification: Notification) {
+        if panel.isVisible { updatePointer(); panel.invalidateShadow() }
     }
     func windowDidEndLiveResize(_ notification: Notification) {
         let size = panel.contentRect(forFrameRect: panel.frame).size
-        UserDefaults.standard.set(Double(size.width), forKey: "panel.width")
-        UserDefaults.standard.set(Double(size.height), forKey: "panel.height")
+        UserDefaults.standard.set(Double(size.width), forKey: "panel.v2.width")
+        UserDefaults.standard.set(Double(size.height), forKey: "panel.v2.height")
     }
     func windowShouldClose(_ sender: NSWindow) -> Bool { hidePad(); return false }
     func applicationWillTerminate(_ notification: Notification) {
