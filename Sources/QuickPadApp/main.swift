@@ -25,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             button.target = self
             button.action = #selector(togglePad)
         }
-        let panel = PadPanel(contentRect: NSRect(x: 0, y: 0, width: 705, height: 690),
+        let panel = PadPanel(contentRect: NSRect(x: 0, y: 0, width: 485, height: 565),
                              styleMask: [.borderless, .resizable],
                              backing: .buffered, defer: false)
         self.panel = panel
@@ -43,9 +43,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let hosting = NSHostingController(rootView: PadView(model: model))
         hosting.sizingOptions = []
         panel.contentViewController = hosting
-        let width = UserDefaults.standard.double(forKey: "panel.v2.width")
-        let height = UserDefaults.standard.double(forKey: "panel.v2.height")
-        let size = width >= 360 && height >= 260 ? NSSize(width: width, height: height) : NSSize(width: 705, height: 690)
+        let width = UserDefaults.standard.double(forKey: "panel.v3.width")
+        let height = UserDefaults.standard.double(forKey: "panel.v3.height")
+        let size = width >= 360 && height >= 260 ? NSSize(width: width, height: height) : NSSize(width: 485, height: 565)
         panel.setContentSize(size)
 
         model.hotKey = HotKey { [weak self] in self?.togglePad() }
@@ -110,8 +110,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
     func windowDidEndLiveResize(_ notification: Notification) {
         let size = panel.contentRect(forFrameRect: panel.frame).size
-        UserDefaults.standard.set(Double(size.width), forKey: "panel.v2.width")
-        UserDefaults.standard.set(Double(size.height), forKey: "panel.v2.height")
+        UserDefaults.standard.set(Double(size.width), forKey: "panel.v3.width")
+        UserDefaults.standard.set(Double(size.height), forKey: "panel.v3.height")
     }
     func windowShouldClose(_ sender: NSWindow) -> Bool { hidePad(); return false }
     func applicationWillTerminate(_ notification: Notification) {
