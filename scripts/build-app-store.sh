@@ -12,7 +12,12 @@ app="$PWD/dist/QuickPad.app"
 if [[ -n "${APP_STORE_PROFILE:-}" ]]; then
   cp "$APP_STORE_PROFILE" "$app/Contents/embedded.provisionprofile"
 fi
-codesign --force --timestamp --sign "$APP_STORE_APP_IDENTITY" --entitlements AppStore.entitlements "$app"
+entitlements=$(mktemp)
+trap 'rm -f "$entitlements"' EXIT
+cp AppStore.entitlements "$entitlements"
+/usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string MVF69ANCV4.com.quickpad.mac" "$entitlements"
+/usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string MVF69ANCV4" "$entitlements"
+codesign --force --timestamp --sign "$APP_STORE_APP_IDENTITY" --entitlements "$entitlements" "$app"
 codesign --verify --strict --all-architectures --verbose=2 "$app"
 xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch arm64
 xcrun lipo "$app/Contents/MacOS/QuickPad" -verify_arch x86_64
