@@ -12,6 +12,8 @@ app="$PWD/dist/QuickPad.app"
 if [[ -n "${APP_STORE_PROFILE:-}" ]]; then
   cp "$APP_STORE_PROFILE" "$app/Contents/embedded.provisionprofile"
 fi
+# Downloaded provisioning profiles can carry quarantine metadata, which App Store Connect rejects.
+xattr -cr "$app"
 entitlements=$(mktemp)
 trap 'rm -f "$entitlements"' EXIT
 cp AppStore.entitlements "$entitlements"
