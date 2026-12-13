@@ -40,8 +40,9 @@ final class ScratchpadModel: ObservableObject {
         pasteboard.clearContents()
         return pasteboard.setString(text, forType: .string)
     }
-    func copyAll() {
-        guard Self.copy(text) else { status = "Could not copy text"; return }
+    func copyAll() { copySection(ScratchpadSections.plainText(text)) }
+    func copySection(_ value: String) {
+        guard Self.copy(value) else { status = "Could not copy text"; return }
         copyReset?.cancel()
         copied = true
         let reset = DispatchWorkItem { [weak self] in self?.copied = false }
