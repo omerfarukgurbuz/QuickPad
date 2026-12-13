@@ -18,7 +18,7 @@
   <a href="PRIVACY.md">Privacy</a>
 </p>
 
-QuickPad is a temporary plain-text scratchpad, not a note-management system. It lives in your menu bar, opens when you need it, and disappears when you're done. No account, backend, cloud sync, or third-party dependencies.
+QuickPad is a temporary scratchpad with optional heading-based sections, not a note-management system. It lives in your menu bar, opens when you need it, and disappears when you're done. No account, backend, cloud sync, or third-party dependencies.
 
 ## Preview
 
@@ -35,7 +35,8 @@ QuickPad is a temporary plain-text scratchpad, not a note-management system. It 
 - **Instant access:** click the menu bar icon or press a global keyboard shortcut.
 - **Ready to type:** the editor receives focus when the scratchpad opens.
 - **Local autosave:** your text persists after dismissal and relaunch.
-- **Copy All and Clear:** copy the entire scratchpad or start fresh; clearing is undoable.
+- **Heading-based sections:** type `#` followed by a space at the start of a line. Headings are bold, their notes are indented, and dashed rules separate sections. Each heading has independent Copy and Delete actions.
+- **Copy All and Clear:** copy the entire scratchpad as plain text or start fresh; clearing and section deletion are undoable.
 - **Native experience:** Swift, SwiftUI and AppKit, with light and dark appearances, a resizable panel and no Dock icon.
 - **Customizable:** record a global shortcut and configure launch at login.
 - **Universal 2:** runs natively on Apple Silicon and Intel Macs without Rosetta.
@@ -75,7 +76,11 @@ A local source build is ad-hoc signed, not Developer ID signed or notarized; mac
 | --- | --- |
 | Open scratchpad | Menu bar icon or `Option + Command + N` |
 | Dismiss scratchpad | Click the icon again, press Escape, or click outside |
-| Copy all text | **Copy All** |
+| Create a section | `#` followed by Space at the start of a line, then type a heading |
+| Add section notes | Press Enter after a heading and type normally |
+| Copy a section | Copy icon beside its heading (plain text) |
+| Delete a section | Trash icon beside its heading (undoable) |
+| Copy all text | **Copy All** (plain text) |
 | Empty the scratchpad | **Clear** (undoable) |
 | Undo / redo | Standard macOS editing commands |
 | Configure shortcut or login | Settings gear |
